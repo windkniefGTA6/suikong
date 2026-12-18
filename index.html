@@ -808,7 +808,7 @@ const canSp=(f,s)=>s=='su'?f.meter>=100&&!G.su&&!F.some(o=>o!==f&&o.st=='attack'
 function start(f,k){
  const m=MV[k];f.st='attack';f.mv=m;f.t=0;f.hasHit=false;f.crouch=!!m.cr;f.atkN=(f.atkN||0)+1;
  if(!m.air)f.vx=0;if(m.inv)f.inv=m.inv;
- if(m.cost&&(f.ch.id=='puma'||f.ch.id=='yao'))f.inv=m.st+m.ac+(f.ch.id=='puma'?m.rc+4:0); // Puma's and 汐瑤's supers: can't be hit from wind-up through the whole dash, so a plain jab can't stop it
+ if(m.cost)f.inv=Math.max(f.inv,m.st+m.ac+(f.ch.id=='puma'?m.rc+4:0)); // every fighter's super can't be interrupted (user's choice, 2026-12-18): no hits from wind-up through the whole dash (Puma also through his recovery); a guard still blocks it
  if(m.rise&&f.ch.id=='puma')f.pbox={x:f.x,y:0,face:f.face,f0:frame,on:1}; // 飛躍肥皂箱: he rides the box up (drawn on its own, so it is never part of the hit area)
  if(m.cost){f.meter-=m.cost;G.stop=32;G.flash=32;G.fname=f.ch.n;G.fside=f.side;snd('charge')}
 }
@@ -949,7 +949,7 @@ function push(a,b){
 const winner=()=>{const[a,b]=F;return a.hp>b.hp?1:b.hp>a.hp?2:0};
 function startRound(){
  mkF(true);
- G.proj=[];G.fx=[];G.state='intro';G.st=0;G.timer=60*60;G.stop=0;G.flash=0;G.su=null;
+ G.proj=[];G.fx=[];G.state='intro';G.st=0;G.timer=60*60;G.stop=0;G.flash=0;G.su=null;G.suHold=0;
 }
 function endRound(){
  const w=winner();if(w)G.wins[w-1]++;
@@ -970,11 +970,11 @@ function step(){
   face(a,b);face(b,a);upd(a,b,Ia);upd(b,a,Ib);projUpd();checkHit(a,b);checkHit(b,a);push(a,b);
  }
  if(G.flash>0)G.flash--;if(G.shake>0)G.shake--;
- if(G.su&&++G.su.t>44){G.su=null;G.shake=12}
+ if(G.su&&++G.su.t>44){G.su=null;G.shake=12;G.suHold=30}else if(!G.su&&G.suHold>0)G.suHold--; // after a super, half a second of quiet so its finishing art (碎 / 聽 / 破…) is seen before any 勝負已分
  for(const e of G.fx)e.t++;G.fx=G.fx.filter(e=>e.t<(e.life||16));
  if(G.state=='fight'){
   G.timer--;
-  if(a.hp<=0||b.hp<=0||G.timer<=0){G.state='ko';G.st=0;G.msg=a.hp>0&&b.hp>0?'時間到':'勝負已分'}
+  if(!G.su&&!(G.suHold>0)&&(a.hp<=0||b.hp<=0||G.timer<=0)){G.state='ko';G.st=0;G.msg=a.hp>0&&b.hp>0?'時間到':'勝負已分'}
  }else if(G.state=='ko'){
   G.st++;
   if(G.st==100){const w=winner();if(w){const f=F[w-1];if(!f.air){f.st='win';f.t=0;f.vx=0}}}

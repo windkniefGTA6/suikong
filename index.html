@@ -29,6 +29,9 @@ header p{margin:0;color:var(--dim);flex-basis:100%}
 .tools{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .tools button{font-size:15px;min-height:40px}
 .tools button[hidden]{display:none}
+@media (hover:none){#full{display:none}} /* phones and tablets already go full screen by themselves */
+.game:fullscreen{display:flex;align-items:center;justify-content:center;background:#000;border:0;border-radius:0}
+.game:fullscreen canvas{width:auto;height:100vh;max-width:100vw;max-height:56.25vw} /* computer full screen: the picture as big as fits, black bars on the sides */
 #quit{border-color:#7a3a30}
 .game{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0d1012}
 /* phones: no text selection, blue highlight, copy menu or magnifier anywhere in the game area or the buttons above it */
@@ -150,6 +153,7 @@ header .by{margin:2px 0 0;font-size:13px;color:#e9b44c;letter-spacing:.06em}
 <div class="tools">
   <button id="mus" aria-pressed="true">♪ 背景音樂：開（M）</button>
   <button id="tune">♫ 曲目：城樓清風（N）</button>
+  <button id="full">⛶ 全螢幕（F）</button>
   <button id="pause" hidden aria-pressed="false">⏸ 暫停（空白鍵）</button>
   <button id="quit" hidden>離開，回到選角（Esc）</button>
 </div>
@@ -216,6 +220,7 @@ header .by{margin:2px 0 0;font-size:13px;color:#e9b44c;letter-spacing:.06em}
       <tr><td>暫停／繼續</td><td colspan="2"><kbd>空白鍵</kbd>，或按畫面上方「暫停」</td></tr>
       <tr><td>離開對戰或練習</td><td colspan="2"><kbd>Esc</kbd>，或按畫面右上方「離開」</td></tr>
       <tr><td>背景音樂開關</td><td colspan="2"><kbd>M</kbd></td></tr>
+<tr><td>全螢幕（電腦）</td><td colspan="2"><kbd>F</kbd>，或按畫面上方「全螢幕」；按 <kbd>F</kbd> 或 <kbd>Esc</kbd> 離開</td></tr>
     </table>
     <p class="lab kb">想看招式，選「練習模式」：你的氣永遠是滿的，直接按 U、I、O 就能出氣功、升龍斬和必殺技。1P 左手 WASD 移動，右手 J、K 出拳腳，正上方的 U、I、O 出招（F、G 也還能當拳腳）。手機會在畫面下方顯示觸控按鈕。</p>
     <p class="lab tc">想看招式，選「練習模式」：你的氣永遠是滿的，直接按「氣功」「升龍」「必殺」就能出招。手機只能玩單人對電腦和練習模式；雙人模式要用鍵盤。</p>
@@ -2172,6 +2177,19 @@ function leaveFull(){
  try{const o=screen.orientation;if(o&&o.unlock)o.unlock()}catch(e){}
  const ex=document.exitFullscreen||document.webkitExitFullscreen;try{const r=ex&&ex.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}
 }
+/* computer: the 全螢幕 button (or F) puts just the game area full screen. Inside some frames (e.g. claude.ai) the browser may refuse; then the button says to use F11 */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function fullLabel(){const b=$('full');if(b)b.textContent=fsEl()?'↙ 離開全螢幕（F）':'⛶ 全螢幕（F）'}
+function toggleFull(){
+ if(fsEl()){const ex=document.exitFullscreen||document.webkitExitFullscreen;try{const r=ex&&ex.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}return}
+ const g=document.querySelector('.game'),rq=g.requestFullscreen||g.webkitRequestFullscreen;
+ const no=()=>{const b=$('full');b.textContent='這裡不能全螢幕，請按 F11';setTimeout(fullLabel,3500)};
+ if(!rq||document.fullscreenEnabled===false)return no();
+ try{const r=rq.call(g);if(r&&r.then)r.then(()=>cv.focus(),()=>{})}catch(e){}
+ setTimeout(()=>{if(!fsEl())no()},1500); // some browsers neither open it nor say no
+}
+$('full').onclick=toggleFull;
+document.addEventListener('fullscreenchange',fullLabel);document.addEventListener('webkitfullscreenchange',fullLabel);
 function begin(){
  goFull();setPause(false);audioInit();if(musicOn)musicStart();$('quit').hidden=false;$('pause').hidden=false;
  $('menu').hidden=true;$('end').hidden=true;G.wins=[0,0];G.round=1;startRound();cv.focus();
@@ -2219,6 +2237,7 @@ addEventListener('keydown',e=>{
  if(e.code=='Escape'&&G.state!='menu'){e.preventDefault();toMenu();return}
  if(e.code=='KeyM'&&!e.repeat){setMusic(!musicOn);return}
  if(e.code=='KeyN'&&!e.repeat){setTune(TUNE+1);return}
+ if(e.code=='KeyF'&&!e.repeat&&!touchDev()){toggleFull();return}
  if(e.code=='Space'&&G.state!='menu'&&G.state!='over'&&!e.repeat){e.preventDefault();setPause(!paused);return} // pause: space bar
  if(paused)return;
  if(!held.has(e.code))pressed.add(e.code);held.add(e.code);

@@ -35,6 +35,8 @@ header p{margin:0;color:var(--dim);flex-basis:100%}
 .game,.game *,.tools,.tools *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .game{touch-action:manipulation}
 canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:none}
+/* during a match the whole fight area takes no browser gestures: two thumbs on the pad (one landing in a gap) read as a pinch and zoomed the page in */
+body.playing .game,body.playing .game *{touch-action:none}
 .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#0b0e10d9;overflow:auto}
 .ov[hidden]{display:none}
 .card{width:min(760px,100%);text-align:center}
@@ -2175,6 +2177,10 @@ for(const el of [document.querySelector('.game'),document.querySelector('.tools'
 if(matchMedia('(hover:none) and (pointer:coarse)').matches&&G.mode=='pvp'){const b=document.querySelector('[data-m="cpu"]');if(b)b.click()} // touch device: two-player mode is hidden, fall back to vs computer
 document.addEventListener('selectstart',e=>{if(G.state&&G.state!='menu'&&matchMedia('(pointer:coarse)').matches)e.preventDefault()});
 // any tap, click or key wakes the audio again (iOS suspends it after switching apps or locking the screen)
+/* phones: never let the browser zoom during a match (iPhone ignores touch-action for pinches, so cancel its gesture events too) */
+const noZoom=e=>{if(document.body.classList.contains('playing'))e.preventDefault()};
+for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,noZoom,{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)noZoom(e)},{passive:false});
 for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(!AC||AC.state!='running'||(SIL&&SIL.paused))audioInit()},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC)AC.resume().catch(()=>{})});
 addEventListener('keydown',e=>{
